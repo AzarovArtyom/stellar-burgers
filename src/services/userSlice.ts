@@ -16,14 +16,18 @@ type TUserState = {
   user: TUser | null;
   isAuthChecked: boolean;
   isLoading: boolean;
-  error: string | null;
+  loginError: string | null;
+  registerError: string | null;
+  updateError: string | null;
 };
 
 const initialState: TUserState = {
   user: null,
   isAuthChecked: false,
   isLoading: false,
-  error: null,
+  loginError: null,
+  registerError: null,
+  updateError: null,
 };
 
 export const loginUser = createAsyncThunk('user/login', async (data: TLoginData) => {
@@ -53,12 +57,15 @@ export const getUser = createAsyncThunk('user/getUser', async () => {
 });
 
 export const logoutUser = createAsyncThunk('user/logout', async (_, { dispatch }) => {
-  await logoutApi();
-
-  localStorage.removeItem('refreshToken');
-  deleteCookie('accessToken');
-
-  dispatch(userLogout());
+  try {
+    await logoutApi();
+  } catch (error) {
+    console.error('Ошибка при выходе на сервере:', error);
+  } finally {
+    localStorage.removeItem('refreshToken');
+    deleteCookie('accessToken');
+    dispatch(userLogout());
+  }
 });
 
 export const updateUser = createAsyncThunk(
@@ -85,7 +92,7 @@ export const userSlice = createSlice({
     builder
       .addCase(loginUser.pending, (state) => {
         state.isLoading = true;
-        state.error = null;
+        state.loginError = null;
       })
       .addCase(loginUser.fulfilled, (state, action) => {
         state.isLoading = false;
@@ -94,11 +101,11 @@ export const userSlice = createSlice({
       })
       .addCase(loginUser.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.error.message ?? 'Ошибка авторизации';
+        state.loginError = action.error.message ?? 'Ошибка авторизации';
       })
       .addCase(registerUser.pending, (state) => {
         state.isLoading = true;
-        state.error = null;
+        state.registerError = null;
       })
       .addCase(registerUser.fulfilled, (state, action) => {
         state.isLoading = false;
@@ -107,7 +114,7 @@ export const userSlice = createSlice({
       })
       .addCase(registerUser.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.error.message ?? 'Ошибка регистрации';
+        state.registerError = action.error.message ?? 'Ошибка регистрации';
       })
       .addCase(getUser.pending, (state) => {
         state.isLoading = true;
@@ -124,7 +131,7 @@ export const userSlice = createSlice({
       })
       .addCase(updateUser.pending, (state) => {
         state.isLoading = true;
-        state.error = null;
+        state.updateError = null;
       })
       .addCase(updateUser.fulfilled, (state, action) => {
         state.isLoading = false;
@@ -132,7 +139,7 @@ export const userSlice = createSlice({
       })
       .addCase(updateUser.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.error.message ?? 'Ошибка обновления профиля';
+        state.updateError = action.error.message ?? 'Ошибка обновления профиля';
       });
   },
 });

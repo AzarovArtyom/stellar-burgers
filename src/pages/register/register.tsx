@@ -6,7 +6,7 @@ import { registerUser } from '../../services/userSlice';
 
 export const Register = (): React.JSX.Element => {
   const dispatch = useDispatch();
-  const error = useSelector((state) => state.user.error);
+  const error = useSelector((state) => state.user.registerError);
   const [userName, setUserName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

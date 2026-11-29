@@ -99,7 +99,17 @@ const RouteComponent = (): React.JSX.Element => {
         <Route path="/" element={<ConstructorPage />} />
         <Route path="/feed" element={<Feed />} />
         <Route path="/feed/:number" element={<OrderInfo />} />
-        <Route path="/ingredients/:id" element={<IngredientDetails />} />
+        <Route
+          path="/ingredients/:id"
+          element={
+            <div className={styles.detailPageWrap}>
+              <p className={`text text_type_main-large ${styles.detailHeader}`}>
+                Детали ингредиента
+              </p>
+              <IngredientDetails />
+            </div>
+          }
+        />
 
         <Route element={<ProtectedRoute onlyUnAuth />}>
           <Route path="/login" element={<Login />} />
@@ -133,7 +143,7 @@ const RouteComponent = (): React.JSX.Element => {
             path="/feed/:number"
             element={
               <Modal
-                title="Детали заказа"
+                title=""
                 onClose={() => {
                   void navigate(-1);
                 }}
@@ -147,7 +157,7 @@ const RouteComponent = (): React.JSX.Element => {
               path="/profile/orders/:number"
               element={
                 <Modal
-                  title="Детали заказа"
+                  title=""
                   onClose={() => {
                     void navigate(-1);
                   }}
