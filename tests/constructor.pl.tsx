@@ -1,104 +1,115 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('add ingredients to constructor works correctly', function () {
-  test.beforeEach(async ({ page }) => {
-    await page.routeFromHAR('./tests/hars/ingredients.har', {
-      url: '**/api/ingredients',
-    });
+import type { Locator, Page } from '@playwright/test';
 
-    await page.goto('/');
+const addIngredient = async (page: Page, name: string): Promise<void> => {
+  const ingredient = page.getByRole('listitem').filter({ hasText: name });
+
+  await ingredient.getByRole('button', { name: 'Добавить' }).click();
+};
+
+const getConstructor = (page: Page): Locator =>
+  page.locator('section').filter({
+    has: page.getByRole('button', { name: 'Оформить заказ' }),
   });
 
-  test('добавляет булку и начинку в конструктор', async ({ page }) => {
-    const bun = page.getByRole('listitem').filter({ hasText: 'Краторная булка N-200i' });
+const getModals = (page: Page): Locator => page.locator('#modals');
 
-    await bun.getByRole('button', { name: 'Добавить' }).click();
+test.beforeEach(async ({ page }) => {
+  await page.routeFromHAR('./tests/hars/api.har', {
+    url: '**/api/**',
+    notFound: 'abort',
+  });
+});
 
-    const filling = page
-      .getByRole('listitem')
-      .filter({ hasText: 'Говяжий метеорит (отбивная)' });
+test.describe('burger constructor works correctly', function () {
+  test('adds a bun and filling to the constructor', async ({ page }) => {
+    await page.goto('/');
 
-    await filling.getByRole('button', { name: 'Добавить' }).click();
+    const constructor = getConstructor(page);
 
-    const constructor = page.locator('section').filter({
-      has: page.getByRole('button', { name: 'Оформить заказ' }),
-    });
+    await expect(
+      constructor.getByText('Краторная булка N-200i (верх)')
+    ).not.toBeVisible();
+
+    await expect(
+      constructor.getByText('Краторная булка N-200i (низ)')
+    ).not.toBeVisible();
+
+    await expect(constructor.getByText('Говяжий метеорит (отбивная)')).not.toBeVisible();
+
+    await addIngredient(page, 'Краторная булка N-200i');
+    await addIngredient(page, 'Говяжий метеорит (отбивная)');
 
     await expect(constructor.getByText('Краторная булка N-200i (верх)')).toBeVisible();
+
     await expect(constructor.getByText('Краторная булка N-200i (низ)')).toBeVisible();
+
     await expect(constructor.getByText('Говяжий метеорит (отбивная)')).toBeVisible();
   });
 });
 
 test.describe('ingredient modal works correctly', function () {
-  test.beforeEach(async ({ page }) => {
-    await page.routeFromHAR('./tests/hars/ingredients.har', {
-      url: '**/api/ingredients',
-    });
-
+  test('opens the ingredient modal and closes it with the close button', async ({
+    page,
+  }) => {
     await page.goto('/');
-  });
 
-  test('opens ingredient modal and closes it by close button', async ({ page }) => {
+    const modals = getModals(page);
+
+    await expect(modals).toBeEmpty();
+
     await page.getByRole('link', { name: /Краторная булка N-200i/ }).click();
 
     await expect(
-      page.getByRole('heading', { name: 'Детали ингредиента' })
+      modals.getByRole('heading', { name: 'Детали ингредиента' })
     ).toBeVisible();
 
     await expect(
-      page.getByRole('heading', { name: 'Краторная булка N-200i' })
+      modals.getByRole('heading', { name: 'Краторная булка N-200i' })
     ).toBeVisible();
 
-    await expect(
-      page.locator('#modals').getByText('420', { exact: true })
-    ).toBeVisible();
+    await expect(modals.getByText('420', { exact: true })).toBeVisible();
 
-    await expect(page.locator('#modals').getByText('80', { exact: true })).toBeVisible();
+    await expect(modals.getByText('80', { exact: true })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Закрыть' }).click();
+    await modals.getByRole('button', { name: 'Закрыть' }).click();
 
-    await expect(
-      page.getByRole('heading', { name: 'Детали ингредиента' })
-    ).not.toBeVisible();
+    await expect(modals).toBeEmpty();
   });
 
-  test('closes ingredient modal by overlay click', async ({ page }) => {
+  test('closes the ingredient modal by clicking the overlay', async ({ page }) => {
+    await page.goto('/');
+
+    const modals = getModals(page);
+
+    await expect(modals).toBeEmpty();
+
     await page.getByRole('link', { name: /Краторная булка N-200i/ }).click();
 
     await expect(
-      page.getByRole('heading', { name: 'Детали ингредиента' })
+      modals.getByRole('heading', { name: 'Детали ингредиента' })
     ).toBeVisible();
 
-    await page.locator('[class*="overlay"]').click({
+    await modals.getByTestId('modal-overlay').click({
       position: { x: 10, y: 10 },
     });
 
-    await expect(
-      page.getByRole('heading', { name: 'Детали ингредиента' })
-    ).not.toBeVisible();
+    await expect(modals).toBeEmpty();
   });
 });
 
 test.describe('order creation works correctly', function () {
-  test('order can be created and constructor is cleared', async ({ page, context }) => {
-    await page.routeFromHAR('./tests/hars/ingredients.har', {
-      url: '**/api/ingredients',
-    });
-
-    await page.routeFromHAR('./tests/hars/order.har', {
-      url: '**/api/auth/user',
-    });
-
-    await page.routeFromHAR('./tests/hars/order.har', {
-      url: '**/api/orders',
-    });
-
+  test('creates an order and clears the constructor', async ({
+    page,
+    context,
+    baseURL,
+  }) => {
     await context.addCookies([
       {
         name: 'accessToken',
         value: 'Bearer test-access-token',
-        url: 'http://127.0.0.1:4000',
+        url: baseURL!,
       },
     ]);
 
@@ -108,17 +119,21 @@ test.describe('order creation works correctly', function () {
 
     await page.goto('/');
 
-    const bun = page.getByRole('listitem').filter({
-      hasText: 'Краторная булка N-200i',
-    });
+    const modals = getModals(page);
+    const constructor = getConstructor(page);
 
-    await bun.getByRole('button', { name: 'Добавить' }).click();
+    await expect(modals).toBeEmpty();
 
-    const filling = page
-      .getByRole('listitem')
-      .filter({ hasText: 'Говяжий метеорит (отбивная)' });
+    await addIngredient(page, 'Краторная булка N-200i');
+    await addIngredient(page, 'Говяжий метеорит (отбивная)');
 
-    await filling.getByRole('button', { name: 'Добавить' }).click();
+    await expect(constructor.getByText('Краторная булка N-200i (верх)')).toBeVisible();
+
+    await expect(constructor.getByText('Краторная булка N-200i (низ)')).toBeVisible();
+
+    await expect(constructor.getByText('Говяжий метеорит (отбивная)')).toBeVisible();
+
+    await expect(modals).toBeEmpty();
 
     const orderResponsePromise = page.waitForResponse(
       (response) =>
@@ -127,17 +142,9 @@ test.describe('order creation works correctly', function () {
 
     await page.getByRole('button', { name: 'Оформить заказ' }).click();
 
-    const orderResponse = await orderResponsePromise;
+    await orderResponsePromise;
 
-    expect(orderResponse.status()).toBe(200);
-
-    await expect(
-      page.locator('#modals').getByText('12345', { exact: true })
-    ).toBeVisible();
-
-    const constructor = page.locator('section').filter({
-      has: page.getByRole('button', { name: 'Оформить заказ' }),
-    });
+    await expect(modals.getByText('12345', { exact: true })).toBeVisible();
 
     await expect(constructor.getByText('Выберите булки', { exact: true })).toHaveCount(
       2

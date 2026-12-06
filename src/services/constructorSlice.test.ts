@@ -49,7 +49,14 @@ describe('constructorSlice', () => {
     const action = addIngredient(bun);
     const state = constructorSlice.reducer(undefined, action);
 
-    expect(state.bun).toEqual(action.payload);
+    expect(state.bun).not.toBeNull();
+    expect(state.bun).toMatchObject(bun);
+    expect(typeof state.bun?.id).toBe('string');
+    expect(state.bun?.id).toBeTruthy();
+
+    const anotherAction = addIngredient(bun);
+
+    expect(action.payload.id).not.toBe(anotherAction.payload.id);
     expect(state.ingredients).toEqual([]);
   });
 
@@ -57,18 +64,29 @@ describe('constructorSlice', () => {
     const action = addIngredient(filling);
     const state = constructorSlice.reducer(undefined, action);
 
-    expect(state.ingredients).toEqual([action.payload]);
+    expect(state.ingredients).toHaveLength(1);
+    expect(state.ingredients[0]).toMatchObject(filling);
+    expect(typeof state.ingredients[0]?.id).toBe('string');
+    expect(state.ingredients[0]?.id).toBeTruthy();
+    expect(state.bun).toBeNull();
   });
 
-  test('удаляет начинку', () => {
-    const ingredient: TConstructorIngredient = {
+  test('удаляет начинку, сохраняя остальные', () => {
+    const ingredientToRemove: TConstructorIngredient = {
       ...filling,
       id: 'ingredient-1',
     };
 
+    const ingredientToKeep: TConstructorIngredient = {
+      ...filling,
+      _id: 'filling-2',
+      id: 'ingredient-2',
+      name: 'Вторая котлета',
+    };
+
     const initialState: TConstructorState = {
       bun: null,
-      ingredients: [ingredient],
+      ingredients: [ingredientToRemove, ingredientToKeep],
     };
 
     const state = constructorSlice.reducer(
@@ -76,7 +94,8 @@ describe('constructorSlice', () => {
       removeIngredient('ingredient-1')
     );
 
-    expect(state.ingredients).toEqual([]);
+    expect(state.ingredients).toEqual([ingredientToKeep]);
+    expect(state.ingredients).toHaveLength(1);
   });
 
   test('перемещает начинку', () => {

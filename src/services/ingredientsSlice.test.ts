@@ -32,8 +32,14 @@ describe('ingredientsSlice', () => {
   });
 
   test('обрабатывает загрузку ингредиентов', () => {
-    const action = fetchIngredients.pending('requestId');
-    const state = ingredientsSlice.reducer(undefined, action);
+    const state = ingredientsSlice.reducer(
+      {
+        ingredients: [],
+        isLoading: false,
+        error: { message: 'Старая ошибка' },
+      },
+      fetchIngredients.pending('requestId')
+    );
 
     expect(state.isLoading).toBe(true);
     expect(state.error).toBeNull();
@@ -41,7 +47,15 @@ describe('ingredientsSlice', () => {
 
   test('сохраняет загруженные ингредиенты', () => {
     const action = fetchIngredients.fulfilled(mockIngredients, 'requestId');
-    const state = ingredientsSlice.reducer(undefined, action);
+
+    const state = ingredientsSlice.reducer(
+      {
+        ingredients: [],
+        isLoading: true,
+        error: null,
+      },
+      action
+    );
 
     expect(state.ingredients).toEqual(mockIngredients);
     expect(state.isLoading).toBe(false);
@@ -49,7 +63,15 @@ describe('ingredientsSlice', () => {
 
   test('обрабатывает ошибку загрузки', () => {
     const action = fetchIngredients.rejected(new Error('Ошибка загрузки'), 'requestId');
-    const state = ingredientsSlice.reducer(undefined, action);
+
+    const state = ingredientsSlice.reducer(
+      {
+        ingredients: [],
+        isLoading: true,
+        error: null,
+      },
+      action
+    );
 
     expect(state.isLoading).toBe(false);
     expect(state.error).toEqual(action.error);
